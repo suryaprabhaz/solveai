@@ -42,6 +42,11 @@
   "contributes": {
     "commands": [
       {
+        "command": "solveai.browseOffline",
+        "title": "Browse Offline Library",
+        "category": "SolveAI"
+      },
+      {
         "command": "solveai.solve",
         "title": "Solve with AI",
         "category": "SolveAI"

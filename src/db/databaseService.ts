@@ -23,9 +23,7 @@ export class DatabaseService {
   private isLoaded: boolean = false;
   private dbPath: string = '';
 
-  constructor() {
-    this.loadCatalog();
-  }
+  // Resolve packaged data only when an offline operation needs it.
 
   private loadCatalog(): void {
     if (this.isLoaded) return;
@@ -34,8 +32,7 @@ export class DatabaseService {
       const candidatePaths = [
         path.join(__dirname, '../../data/catalog.json'),
         path.join(__dirname, '../data/catalog.json'),
-        path.join(__dirname, 'data/catalog.json'),
-        path.resolve('data/catalog.json')
+        path.join(__dirname, 'data/catalog.json')
       ];
 
       for (const p of candidatePaths) {
@@ -86,13 +83,16 @@ export class DatabaseService {
     const targetLang = filter?.language ? filter.language.toLowerCase().trim() : undefined;
     const targetSubject = filter?.subject ? filter.subject.toLowerCase().trim() : undefined;
     const targetTopic = filter?.topic ? filter.topic.toLowerCase().trim() : undefined;
-    const limit = filter?.limit || 10;
+    const limit = Math.max(0, Math.floor(filter?.limit ?? 10));
+    if (!limit) return [];
+    const difficulty = filter?.difficulty?.trim().toLowerCase();
 
     const scored: { item: CatalogItem; score: number; source: SearchResult['source'] }[] = [];
 
     const queryTokens = Array.from(new Set(normQ.split(' ').filter(t => t.length > 1)));
 
     for (const item of this.items) {
+      if (difficulty && item.difficulty?.toLowerCase() !== difficulty) continue;
       // Language filter
       if (targetLang && item.language.toLowerCase() !== targetLang) {
         continue;

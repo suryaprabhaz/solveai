@@ -1,5 +1,11 @@
 # SolveAI — Local AI Code Solver
 
+## Browse the offline library
+
+In VS Code press Ctrl+Shift+P (Cmd+Shift+P on macOS), then choose **SolveAI: Browse Offline Library**. Filter by language, topic, difficulty or problem title. Choose an entry to open the code in a new unsaved editor. Your active document stays intact. Unsupported languages open as plain text.
+
+The extension loads its bundled JSON catalog on demand. No workspace copy is used. The SQLite database is a separate authoring and validation artifact. Run `npm run compile` followed by `node --test tests/offline.cjs` to check matching. Use `python scripts/test_db.py` to exercise SQLite full-text search.
+
 ## Verify offline matching
 
 | Editor language | Query | Expected lookup |
