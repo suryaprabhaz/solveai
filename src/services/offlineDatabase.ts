@@ -348,21 +348,10 @@ export function findOfflineMatch(query: string, documentLanguage?: string): Offl
   const lang = documentLanguage?.toLowerCase().trim();
 
   // Explicit target language detection from commas / suffix (e.g. "bar plot,py" or "histogram,r")
-  let targetLang: 'python' | 'r' | undefined = undefined;
-  if (
-    q.endsWith(',py') || q.endsWith(',python') ||
-    q.includes(',py ') || q.includes(',python ') ||
-    q.includes('in python') || q.includes('python') ||
-    lang === 'python' || lang === 'py'
-  ) {
-    targetLang = 'python';
-  } else if (
-    q.endsWith(',r') || q.includes(',r ') ||
-    q.includes('in r') || q.includes(' r ') || q.startsWith('r ') ||
-    lang === 'r'
-  ) {
-    targetLang = 'r';
-  }
+  const explicit = q.match(/(?:^|[\s,])(python|py|r)(?=$|[\s,?!])/);
+  const language = explicit?.[1] ?? lang;
+  const targetLang = language === 'py' || language === 'python' ? 'python'
+    : language === 'r' ? 'r' : undefined;
 
   // 1. Try candidates based on target language if identified
   let candidates = OFFLINE_DATABASE;
@@ -387,22 +376,7 @@ export function findOfflineMatch(query: string, documentLanguage?: string): Offl
     return scoredMatches[0].item;
   }
 
-  // 2. Fallback: check all candidates if target language filter had no match
-  for (const item of OFFLINE_DATABASE) {
-    for (const kw of item.keywords) {
-      const normalizedKw = kw.replace(/\s*,\s*/g, ',');
-      if (q.includes(normalizedKw) || rawQ.includes(kw)) {
-        scoredMatches.push({ item, matchedLength: kw.length });
-      }
-    }
-  }
-
-  if (scoredMatches.length > 0) {
-    scoredMatches.sort((a, b) => b.matchedLength - a.matchedLength);
-    return scoredMatches[0].item;
-  }
-
-  // 3. NEW: Check against B.Tech Academic Database Service (SQLite/JSON catalog)
+  // Check against B.Tech Academic Database Service (SQLite/JSON catalog)
   try {
     const dbResults = databaseService.search(query, { language: targetLang, limit: 1 });
     if (dbResults && dbResults.length > 0) {

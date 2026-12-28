@@ -23,9 +23,7 @@ export class DatabaseService {
   private isLoaded: boolean = false;
   private dbPath: string = '';
 
-  constructor() {
-    this.loadCatalog();
-  }
+  // Resolve packaged data only when an offline operation needs it.
 
   private loadCatalog(): void {
     if (this.isLoaded) return;
@@ -34,8 +32,7 @@ export class DatabaseService {
       const candidatePaths = [
         path.join(__dirname, '../../data/catalog.json'),
         path.join(__dirname, '../data/catalog.json'),
-        path.join(__dirname, 'data/catalog.json'),
-        path.resolve('data/catalog.json')
+        path.join(__dirname, 'data/catalog.json')
       ];
 
       for (const p of candidatePaths) {
@@ -82,16 +79,20 @@ export class DatabaseService {
     if (!rawQ) return [];
 
     const normQ = rawQ.replace(/[\r\n\t]+/g, ' ').replace(/[^\w\s,\.\-\+\#]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!/[a-z0-9]/.test(normQ)) return [];
     const targetLang = filter?.language ? filter.language.toLowerCase().trim() : undefined;
     const targetSubject = filter?.subject ? filter.subject.toLowerCase().trim() : undefined;
     const targetTopic = filter?.topic ? filter.topic.toLowerCase().trim() : undefined;
-    const limit = filter?.limit || 10;
+    const limit = Math.max(0, Math.floor(filter?.limit ?? 10));
+    if (!limit) return [];
+    const difficulty = filter?.difficulty?.trim().toLowerCase();
 
     const scored: { item: CatalogItem; score: number; source: SearchResult['source'] }[] = [];
 
-    const queryTokens = normQ.split(' ').filter(t => t.length > 1);
+    const queryTokens = Array.from(new Set(normQ.split(' ').filter(t => t.length > 1)));
 
     for (const item of this.items) {
+      if (difficulty && item.difficulty?.toLowerCase() !== difficulty) continue;
       // Language filter
       if (targetLang && item.language.toLowerCase() !== targetLang) {
         continue;
@@ -113,15 +114,17 @@ export class DatabaseService {
       let matchSource: SearchResult['source'] = 'database_keyword';
 
       // Exact title match
-      if (itemTitleNorm === normQ || itemTitleNorm.includes(normQ)) {
+      if (itemTitleNorm === normQ) {
         score += 100;
         matchSource = 'database_exact';
       }
 
+      if (itemTitleNorm !== normQ && normQ.length > 1 && itemTitleNorm.includes(normQ)) score += 45;
+
       // Keyword / shorthand match (e.g. "bar plot,py" or "binary search")
       for (const tag of item.tags) {
         const tagNorm = tag.toLowerCase();
-        if (normQ.includes(tagNorm)) {
+        if (tagNorm && (' ' + normQ.replace(/,/g, ' ') + ' ').includes(' ' + tagNorm + ' ')) {
           score += 30 + tagNorm.length;
         }
       }

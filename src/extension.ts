@@ -16,6 +16,32 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     statusBar as unknown as vscode.Disposable,
 
+    vscode.commands.registerCommand('solveai.browseOffline', async () => {
+      const { databaseService } = await import('./db/databaseService');
+      const choices = databaseService.getAll().filter(item => item.code?.trim()).map(item => ({
+        label: item.title,
+        description: [item.language, item.difficulty].filter(Boolean).join(' · '),
+        detail: [item.subject, item.topic, item.time_complexity].filter(Boolean).join(' · '),
+        item
+      }));
+      if (!choices.length) {
+        await vscode.window.showWarningMessage('Offline catalog unavailable. Check data/catalog.json in the extension package.');
+        return;
+      }
+      const selected = await vscode.window.showQuickPick(choices, {
+        title: 'SolveAI · Offline library',
+        placeHolder: 'Filter by problem, language, subject or topic',
+        matchOnDescription: true, matchOnDetail: true
+      });
+      if (!selected) return;
+      const language = selected.item.language.toLowerCase();
+      const installed = await vscode.languages.getLanguages();
+      const doc = await vscode.workspace.openTextDocument({
+        content: selected.item.code, language: installed.includes(language) ? language : 'plaintext'
+      });
+      await vscode.window.showTextDocument(doc, { preview: false });
+    }),
+
     vscode.commands.registerCommand('solveai.solve', async () => {
       await solveCommand(statusBar);
     }),

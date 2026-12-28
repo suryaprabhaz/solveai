@@ -1,8 +1,24 @@
 # SolveAI — Local AI Code Solver
 
-Solve coding and practical lab questions directly inside VS Code with **instant offline solutions** and local **Ollama** LLM fallback. No cloud account required.
+## Browse the offline library
 
-> **Privacy & Offline First:** SolveAI checks its built-in database first for instant offline solutions (0ms latency, no internet, no Ollama needed). For custom questions, it connects to your configured local Ollama server.
+In VS Code press Ctrl+Shift+P (Cmd+Shift+P on macOS), then choose **SolveAI: Browse Offline Library**. Filter by language, topic, difficulty or problem title. Choose an entry to open the code in a new unsaved editor. Your active document stays intact. Unsupported languages open as plain text.
+
+The extension loads its bundled JSON catalog on demand. No workspace copy is used. The SQLite database is a separate authoring and validation artifact. Run `npm run compile` followed by `node --test tests/offline.cjs` to check matching. Use `python scripts/test_db.py` to exercise SQLite full-text search.
+
+## Verify offline matching
+
+| Editor language | Query | Expected lookup |
+| --- | --- | --- |
+| Python | `histogram,r` | R |
+| R | `bar plot,py` | Python |
+| Python | `reverse a list` | Python |
+
+The query overrides editor language for R and Python. A miss proceeds to the filtered catalog without retrying unrelated built-in languages. Exact titles receive a stronger score than partial matches. Repeated words count once in token scoring. Review any generated code before running it.
+
+Solve coding and practical lab questions directly inside VS Code with **offline solutions** and local **Ollama** LLM fallback. No cloud account required.
+
+> **Privacy & Offline First:** SolveAI checks its built-in database first for offline solutions (no internet, no Ollama needed). For custom questions, it connects to your configured local Ollama server.
 
 ---
 
@@ -10,8 +26,8 @@ Solve coding and practical lab questions directly inside VS Code with **instant 
 
 | Feature | Description |
 |---|---|
-| **Database-First Architecture** | Lab questions solve instantly offline (0ms latency, no Ollama needed) |
-| **Shorthand Syntax** | Type `bar plot,py` or `histogram,r` and get instant executable code |
+| **Database-First Architecture** | Lab questions solve offline (no Ollama needed) |
+| **Shorthand Syntax** | Type `bar plot,py` or `histogram,r` and get executable code |
 | **Status-bar Solve button** | Native VS Code status-bar item — `✨ Solve` |
 | **Solve with AI** | Generate code from questions, comments, or selection (`Ctrl+Alt+S`) |
 | **Fix with AI** | Fix broken code with minimal edits (`Ctrl+Alt+F`) |
@@ -21,7 +37,7 @@ Solve coding and practical lab questions directly inside VS Code with **instant 
 
 ---
 
-## ⚡ Instant Offline Syllabus Database (No Ollama / No Internet Needed)
+## ⚡ Offline Syllabus Database (No Ollama / No Internet Needed)
 
 SolveAI bundles complete, lab-tested, practical-optimized solutions for the core Python and R visualization syllabus. You can trigger them either normally or via quick shorthand notation:
 
@@ -47,7 +63,7 @@ SolveAI bundles complete, lab-tested, practical-optimized solutions for the core
 
 ## 🚀 How to Use
 
-### Method 1: Instant Shorthand
+### Method 1: Shorthand
 Type in your file:
 ```text
 bar plot,py
