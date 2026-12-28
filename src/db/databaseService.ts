@@ -82,6 +82,7 @@ export class DatabaseService {
     if (!rawQ) return [];
 
     const normQ = rawQ.replace(/[\r\n\t]+/g, ' ').replace(/[^\w\s,\.\-\+\#]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!/[a-z0-9]/.test(normQ)) return [];
     const targetLang = filter?.language ? filter.language.toLowerCase().trim() : undefined;
     const targetSubject = filter?.subject ? filter.subject.toLowerCase().trim() : undefined;
     const targetTopic = filter?.topic ? filter.topic.toLowerCase().trim() : undefined;
@@ -89,7 +90,7 @@ export class DatabaseService {
 
     const scored: { item: CatalogItem; score: number; source: SearchResult['source'] }[] = [];
 
-    const queryTokens = normQ.split(' ').filter(t => t.length > 1);
+    const queryTokens = Array.from(new Set(normQ.split(' ').filter(t => t.length > 1)));
 
     for (const item of this.items) {
       // Language filter
@@ -113,15 +114,17 @@ export class DatabaseService {
       let matchSource: SearchResult['source'] = 'database_keyword';
 
       // Exact title match
-      if (itemTitleNorm === normQ || itemTitleNorm.includes(normQ)) {
+      if (itemTitleNorm === normQ) {
         score += 100;
         matchSource = 'database_exact';
       }
 
+      if (itemTitleNorm !== normQ && normQ.length > 1 && itemTitleNorm.includes(normQ)) score += 45;
+
       // Keyword / shorthand match (e.g. "bar plot,py" or "binary search")
       for (const tag of item.tags) {
         const tagNorm = tag.toLowerCase();
-        if (normQ.includes(tagNorm)) {
+        if (tagNorm && (' ' + normQ.replace(/,/g, ' ') + ' ').includes(' ' + tagNorm + ' ')) {
           score += 30 + tagNorm.length;
         }
       }
